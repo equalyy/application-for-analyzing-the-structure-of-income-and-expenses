@@ -12,7 +12,7 @@
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
-  <header class="site-header">
+  <header class="site-header{% if request.endpoint != 'pages.structure' %} header-light{% endif %}">
     <div class="container header-inner">
       <a class="brand" href="{{ url_for('pages.structure') }}" aria-label="Сальдо — структура">
         <img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="34" height="34">
