@@ -1,6 +1,18 @@
 @echo off
 setlocal
-pushd "%~dp0" || exit /b 1
+pushd "%~dp0" || (
+    echo Could not open the Saldo folder.
+    pause
+    exit /b 1
+)
+
+for %%F in ("requirements.txt" "run.py" "saldo\__init__.py" "saldo\schema.sql" "examples\demo.csv") do (
+    if not exist "%%~F" (
+        echo Missing project file: %%~F
+        goto incomplete
+    )
+)
+
 set "SALDO_VENV=.venv\Scripts\python.exe"
 set "SALDO_INSTALLED_PYTHON=%LOCALAPPDATA%\Programs\Python\Python313\python.exe"
 
@@ -68,6 +80,14 @@ exit /b %SALDO_INSTALL_RESULT%
 
 :installer_failed
 if exist "%SALDO_INSTALLER%" del /q "%SALDO_INSTALLER%" >nul 2>nul
+exit /b 1
+
+:incomplete
+echo.
+echo Extract the entire Saldo ZIP archive using Extract All.
+echo Open the extracted Saldo folder and run start.bat there.
+pause
+popd
 exit /b 1
 
 :failed
