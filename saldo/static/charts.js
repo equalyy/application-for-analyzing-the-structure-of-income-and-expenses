@@ -5,6 +5,7 @@ const formatMoney = new Intl.NumberFormat("ru-RU", {
   currency: "RUB",
   minimumFractionDigits: 2,
 });
+const formatAxisMoney = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 Chart.defaults.font.family = "Rubik, system-ui, sans-serif";
 
 const composition = document.querySelector(".composition");
@@ -15,7 +16,7 @@ if (composition) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let chart;
 
-  function drawCategoryChart(view) {
+  function drawCategoryChart(view, { replay = false } = {}) {
     chart?.destroy();
     chart = undefined;
 
@@ -38,9 +39,9 @@ if (composition) {
       options: {
         cutout: "74%",
         maintainAspectRatio: false,
-        animation: reducedMotion.matches ? false : {
-          duration: 650,
-          easing: "easeOutCubic",
+        animation: reducedMotion.matches && !replay ? false : {
+          duration: reducedMotion.matches ? 500 : 1000,
+          easing: "easeInOutSine",
           animateRotate: true,
           animateScale: true,
         },
@@ -74,7 +75,7 @@ if (composition) {
         history.replaceState(history.state, "", link.href);
       }
 
-      drawCategoryChart(activeView);
+      drawCategoryChart(activeView, { replay: true });
     });
   }
 }
@@ -87,21 +88,32 @@ if (monthlyChart) {
     data: {
       labels: months.map(({ label }) => label),
       datasets: [
-        { label: "Доходы", data: months.map(({ income }) => income), borderColor: "#6a5fc1" },
-        { label: "Расходы", data: months.map(({ expense }) => expense), borderColor: "#fa7faa" },
+        {
+          label: "Доходы",
+          data: months.map(({ income }) => income),
+          borderColor: "#6a5fc1",
+          backgroundColor: "#6a5fc1",
+        },
+        {
+          label: "Расходы",
+          data: months.map(({ expense }) => expense),
+          borderColor: "#fa7faa",
+          backgroundColor: "#fa7faa",
+        },
       ],
     },
     options: {
       maintainAspectRatio: false,
       animation: false,
       interaction: { intersect: false, mode: "index" },
-      elements: { line: { tension: 0.22, borderWidth: 3 }, point: { radius: 4 } },
+      elements: { line: { borderWidth: 3 }, point: { radius: 4 } },
       scales: {
-        x: { grid: { display: false } },
+        x: { offset: months.length === 1, grid: { display: false } },
         y: {
-          beginAtZero: true,
+          min: months.some(({ income, expense }) => income === 0 || expense === 0) ? 0 : undefined,
+          grace: "10%",
           grid: { color: "#ece8f2" },
-          ticks: { callback: (value) => new Intl.NumberFormat("ru-RU").format(value / 100) + " ₽" },
+          ticks: { precision: 0, callback: (value) => formatAxisMoney.format(value / 100) + " ₽" },
         },
       },
       plugins: {

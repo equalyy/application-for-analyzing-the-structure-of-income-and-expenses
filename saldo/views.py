@@ -34,7 +34,7 @@ def period_values(default_start, default_end, prefix=""):
 
 @pages.get("/")
 def structure():
-    bounds = db.connection().execute("SELECT min(date), max(date) FROM operations").fetchone()
+    bounds = db.operation_date_bounds()
     first = domain.iso_date(bounds[0]) if bounds[0] else domain.today()
     last = domain.iso_date(bounds[1]) if bounds[1] else first
     start, end, errors = period_values(domain.month_start(first), domain.month_end(last))
@@ -60,9 +60,7 @@ def structure():
 
 
 def comparison_periods():
-    first_day, last_day = db.connection().execute(
-        "SELECT min(date), max(date) FROM operations"
-    ).fetchone()
+    first_day, last_day = db.operation_date_bounds()
     last = domain.iso_date(last_day) if last_day else domain.today()
     first = domain.iso_date(first_day) if first_day else last
     month_count = (last.year - first.year) * 12 + last.month - first.month + 1
@@ -83,11 +81,14 @@ def dynamics():
     start, end, base_start, base_end, errors = comparison_periods()
     current = db.list_operations(start, end) if not errors else []
     base = db.list_operations(base_start, base_end) if not errors else []
+    chart_start, chart_end = min(start, base_start), max(end, base_end)
+    chart_rows = db.list_operations(chart_start, chart_end) if not errors else []
     return render_template(
         "dynamics.html", start=start, end=end, base_start=base_start, base_end=base_end,
         errors=errors, comparison=domain.compare(current, base) if not errors else [],
-        monthly=domain.monthly(current, start, end) if not errors else [],
-        has_activity=bool(current), demo_count=sum(row["is_demo"] for row in current + base),
+        chart_start=chart_start, chart_end=chart_end,
+        monthly=domain.monthly(chart_rows, chart_start, chart_end) if chart_rows else [],
+        demo_count=sum(row["is_demo"] for row in chart_rows),
     ), 400 if errors else 200
 
 
@@ -119,12 +120,15 @@ def export_csv():
 
 @pages.get("/operations")
 def operations():
-    batches = db.connection().execute(
+    conn = db.connection()
+    batches = conn.execute(
         "SELECT * FROM import_batches ORDER BY imported_at DESC, id DESC"
     ).fetchall()
+    duplicates = db.duplicate_demo_batches(conn)
     return render_template(
         "operations.html", operations=db.list_operations(),
-        batches=[dict(row, display_time=datetime.fromisoformat(row["imported_at"])
+        batches=[dict(row, duplicate_demo=row["id"] in duplicates,
+                      display_time=datetime.fromisoformat(row["imported_at"])
                       .astimezone(domain.MOSCOW).strftime("%d.%m.%Y %H:%M")) for row in batches],
     )
 
@@ -186,6 +190,8 @@ def import_preview():
     content = file.read()
     fingerprint = hashlib.sha256(content).hexdigest()
     conn = db.connection()
+    if fingerprint in db.demo_hashes() and db.demo_loaded(conn):
+        return render_template("import.html", errors=["Учебный набор уже загружен."]), 409
     if conn.execute("SELECT 1 FROM import_batches WHERE file_hash = ?", (fingerprint,)).fetchone():
         return render_template("import.html", errors=["Этот файл уже был импортирован."]), 409
     records, errors = domain.parse_csv(content)
@@ -220,16 +226,19 @@ def import_confirm():
             return render_template(
                 "import.html", errors=["Проверка устарела или уже подтверждена. Загрузите файл снова."]
             ), 409
+        conn.execute("DELETE FROM import_previews WHERE token = ?", (token,))
+        is_demo = preview["file_hash"] in db.demo_hashes()
+        if is_demo and db.demo_loaded(conn):
+            return render_template("import.html", errors=["Учебный набор уже загружен."]), 409
         records = [domain.Operation(**item) for item in json.loads(preview["rows_json"])]
         batch = conn.execute(
             "INSERT INTO import_batches (filename, imported_at, row_count, file_hash) "
             "VALUES (?, ?, ?, ?) ON CONFLICT (file_hash) DO NOTHING",
             (preview["filename"], now.isoformat(), len(records), preview["file_hash"]),
         )
-        conn.execute("DELETE FROM import_previews WHERE token = ?", (token,))
         if not batch.rowcount:
             return render_template("import.html", errors=["Этот файл уже был импортирован."]), 409
         for record in records:
-            db.insert_operation(conn, record, batch_id=batch.lastrowid)
+            db.insert_operation(conn, record, batch_id=batch.lastrowid, demo=is_demo)
     flash(f"Импорт завершён. Принято строк: {len(records)}.")
     return redirect(url_for("pages.operations", _anchor="journal"), code=303)

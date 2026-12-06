@@ -4,7 +4,7 @@
 {% block title %}Динамика и сравнение · Сальдо{% endblock %}
 {% block scripts %}
   <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='charts.js', v=charts_version) }}"></script>
 {% endblock %}
 {% block content %}
 <section class="container page">
@@ -25,9 +25,9 @@
   <section class="panel report-panel">
     <div class="panel-head">
       {{ section_title('chart', 'Динамика по месяцам') }}
-      <span class="muted">{{ start|ru_date }} — {{ end|ru_date }}</span>
+      <span class="muted">{{ chart_start|ru_date }} — {{ chart_end|ru_date }}</span>
     </div>
-    {% if has_activity %}
+    {% if monthly %}
       <div class="chart-key"><span><i class="swatch swatch-0"></i> Доходы</span><span><i class="swatch swatch-1"></i> Расходы</span></div>
       <div class="monthly-chart"><canvas id="monthly-chart" data-chart="{{ monthly|tojson|forceescape }}" role="img" aria-label="Месячная динамика доходов и расходов. Значения доступны в таблице под графиком."></canvas></div>
       <details class="month-details">
@@ -38,7 +38,7 @@
         </div>
       </details>
     {% else %}
-      {{ empty('В текущем периоде нет операций.') }}
+      {{ empty('За этот диапазон нет операций.') }}
     {% endif %}
   </section>
   <section class="panel report-panel" aria-label="Сравнение периодов">

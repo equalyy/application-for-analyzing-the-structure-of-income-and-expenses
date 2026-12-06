@@ -41,7 +41,9 @@
     {% if batches %}
     <div class="table-wrap">
       <table><thead><tr><th>Файл</th><th>Время (Москва)</th><th class="number">Принято строк</th></tr></thead>
-      <tbody>{% for batch in batches %}<tr><th scope="row">{{ batch.filename }}</th><td>{{ batch.display_time }}</td><td class="number">{{ batch.row_count }}</td></tr>{% endfor %}</tbody></table>
+      <tbody>{% for batch in batches %}<tr><th scope="row">
+        {{ batch.filename }}{% if batch.duplicate_demo %}<div class="muted">Повтор учебного набора · исключён из отчётов</div>{% endif %}
+        </th><td>{{ batch.display_time }}</td><td class="number">{{ batch.row_count }}</td></tr>{% endfor %}</tbody></table>
     </div>
     {% else %}
     {{ empty('Подтверждённых импортов пока нет.') }}

@@ -1,5 +1,8 @@
 import csv
+import hashlib
+import html
 import io
+import json
 import re
 import sqlite3
 import tempfile
@@ -7,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from saldo import create_app, db
-from saldo.domain import money
+from saldo.domain import money, parse_csv
 
 
 class ApplicationTest(unittest.TestCase):
@@ -162,6 +165,60 @@ class ApplicationTest(unittest.TestCase):
         seeded = app.test_cli_runner().invoke(args=["seed-demo"])
         self.assertEqual(seeded.exit_code, 0)
         self.assertEqual(self.counts(), (39, 9, 0))
+
+    def test_existing_demo_import_is_excluded_without_deleting_operations(self):
+        create_app(self.config | {"AUTO_SEED": True})
+        content = db.DEMO_FILE.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        records, errors = parse_csv(content)
+        self.assertFalse(errors)
+        with self.app.app_context():
+            conn = db.connection()
+            with conn:
+                batch = conn.execute(
+                    "INSERT INTO import_batches (filename, imported_at, row_count, file_hash) "
+                    "VALUES (?, ?, ?, ?)",
+                    ("copy.csv", "2026-04-30T12:00:00+00:00", len(records),
+                     hashlib.sha256(content).hexdigest()),
+                )
+                for record in records:
+                    db.insert_operation(conn, record, batch_id=batch.lastrowid)
+
+        self.assertEqual(self.counts(), (80, 9, 1))
+        structure = self.client.get("/")
+        self.assertIn("237\u202f050,00", structure.text)
+        self.assertNotIn("474\u202f100,00", structure.text)
+        monthly_page = self.client.get("/dynamics")
+        data = re.search(r'id="monthly-chart" data-chart="([^"]+)"', monthly_page.text)[1]
+        months = json.loads(html.unescape(data))
+        self.assertEqual([row["label"] for row in months], [
+            "янв. 2026", "февр. 2026", "мар. 2026", "апр. 2026",
+        ])
+        self.assertEqual((months[-1]["income"], months[-1]["expense"]), (10_430_000, 6_275_000))
+        self.assertIn("Повтор учебного набора", self.client.get("/operations").text)
+        self.assertEqual(self.counts(), (80, 9, 1))
+
+        self.add("2026-01-04", "Жильё", "26000", comment="Учебная оплата аренды")
+        self.assertIn("263\u202f050,00", self.client.get("/").text)
+        self.assertEqual(self.counts(), (81, 9, 1))
+
+    def test_seed_and_import_share_the_demo_file_identity(self):
+        content = db.DEMO_FILE.read_bytes()
+        preview = self.upload(content)
+        self.assertEqual(preview.status_code, 200)
+        create_app(self.config | {"AUTO_SEED": True})
+        self.assertEqual(self.confirm(preview).status_code, 409)
+        windows_with_bom = b"\xef\xbb\xbf" + content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        self.assertEqual(self.upload(windows_with_bom).status_code, 409)
+        self.assertEqual(self.counts(), (40, 9, 0))
+
+    def test_imported_demo_remains_visible_and_prevents_another_seed(self):
+        content = db.DEMO_FILE.read_bytes()
+        self.assertEqual(self.confirm(self.upload(content)).status_code, 303)
+        self.assertEqual(self.upload(b"\xef\xbb\xbf" + content).status_code, 409)
+        result = self.app.test_cli_runner().invoke(args=["seed-demo"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(self.counts(), (40, 9, 1))
+        self.assertIn("237\u202f050,00", self.client.get("/").text)
 
     def test_html_is_escaped(self):
         self.add("2026-04-01", "<script>не исполняется</script>", "1", comment="<b>Текст</b>")

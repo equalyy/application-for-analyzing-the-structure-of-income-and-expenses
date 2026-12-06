@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import os
 import secrets
@@ -36,7 +37,11 @@ def create_app(config=None):
             session["csrf_token"] = secrets.token_urlsafe(32)
         return session["csrf_token"]
 
-    app.jinja_env.globals.update(csrf_token=csrf_token, type_names=domain.TYPE_NAMES)
+    chart_source = Path(app.static_folder, "charts.js").read_bytes()
+    app.jinja_env.globals.update(
+        csrf_token=csrf_token, type_names=domain.TYPE_NAMES,
+        charts_version=hashlib.sha256(chart_source).hexdigest()[:12],
+    )
     app.jinja_env.filters.update(
         money=domain.money,
         percent=domain.percent,

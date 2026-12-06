@@ -4,7 +4,7 @@
 {% block title %}Структура доходов и расходов · Сальдо{% endblock %}
 {% block scripts %}
   <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='charts.js', v=charts_version) }}"></script>
 {% endblock %}
 {% block hero %}
 <section class="hero">
