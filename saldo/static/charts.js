@@ -7,34 +7,76 @@ const formatMoney = new Intl.NumberFormat("ru-RU", {
 });
 Chart.defaults.font.family = "Rubik, system-ui, sans-serif";
 
-const categoryChart = document.querySelector("#category-chart");
-if (categoryChart) {
-  const { labels, cents, colors } = JSON.parse(categoryChart.dataset.chart);
-  new Chart(categoryChart, {
-    type: "doughnut",
-    data: {
-      labels,
-      datasets: [{
-        data: cents,
-        backgroundColor: colors,
-        borderColor: "#fff",
-        borderWidth: 3,
-        hoverOffset: 3,
-      }],
-    },
-    options: {
-      cutout: "74%",
-      animation: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: ({ label, raw }) => label + ": " + formatMoney.format(raw / 100),
+const composition = document.querySelector(".composition");
+if (composition) {
+  const switches = composition.querySelectorAll("[data-chart-type]");
+  const views = composition.querySelectorAll(".composition-view");
+  const selectedType = document.querySelector('.date-form input[name="type"]');
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let chart;
+
+  function drawCategoryChart(view) {
+    chart?.destroy();
+    chart = undefined;
+
+    const canvas = view.querySelector("canvas");
+    if (!canvas) return;
+
+    const { labels, cents, colors } = JSON.parse(canvas.dataset.chart);
+    chart = new Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels,
+        datasets: [{
+          data: cents,
+          backgroundColor: colors,
+          borderColor: "#fff",
+          borderWidth: 3,
+          hoverOffset: 3,
+        }],
+      },
+      options: {
+        cutout: "74%",
+        maintainAspectRatio: false,
+        animation: reducedMotion.matches ? false : {
+          duration: 650,
+          easing: "easeOutCubic",
+          animateRotate: true,
+          animateScale: true,
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ({ label, raw }) => label + ": " + formatMoney.format(raw / 100),
+            },
           },
         },
       },
-    },
-  });
+    });
+  }
+
+  drawCategoryChart(composition.querySelector('.composition-view[aria-hidden="false"]'));
+
+  for (const link of switches) {
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+
+      const activeView = document.getElementById(link.getAttribute("aria-controls"));
+      if (!link.hasAttribute("aria-current")) {
+        composition.querySelector("[data-chart-type][aria-current]").removeAttribute("aria-current");
+        link.setAttribute("aria-current", "true");
+        for (const view of views) {
+          view.setAttribute("aria-hidden", String(view !== activeView));
+        }
+        selectedType.value = link.dataset.chartType;
+        history.replaceState(history.state, "", link.href);
+      }
+
+      drawCategoryChart(activeView);
+    });
+  }
 }
 
 const monthlyChart = document.querySelector("#monthly-chart");

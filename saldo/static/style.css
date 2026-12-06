@@ -123,8 +123,12 @@ img { display: block; max-width: 100%; }
 .segment { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: #f3eff8; }
 .segment a { display: grid; place-items: center; padding: 6px 9px; min-height: 32px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 500; color: var(--quiet); }
 .segment a[aria-current] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px #1f163318; }
+.composition-switcher { display: grid; }
+.composition-view { grid-area: 1 / 1; min-width: 0; }
+.composition-view[aria-hidden="true"] { visibility: hidden; }
 .composition-body { display: grid; grid-template-columns: minmax(145px,.94fr) minmax(0,1.1fr); align-items: center; gap: 22px; }
 .donut { width: 100%; max-width: 219px; aspect-ratio: 1; position: relative; margin: auto; }
+.donut canvas { position: absolute; inset: 0; }
 .donut-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 65%; text-align: center; pointer-events: none; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .donut-label span { display: block; color: var(--quiet); font-size: 12px; }
 .donut-label strong { display: block; margin-top: 3px; font-size: 15px; }
@@ -240,6 +244,6 @@ input::file-selector-button { font-family: inherit; padding: 5px 9px; margin-rig
   .date-form { gap: 8px; }
   .date-form button { margin-top: 3px; }
   .compare-filters > .button { margin-top: 0; }
-  .composition-body { grid-template-columns: 1fr; gap: 10px; }
+  .composition-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; gap: 10px; }
   .operation-form .field-row { grid-template-columns: 1fr; }
 }

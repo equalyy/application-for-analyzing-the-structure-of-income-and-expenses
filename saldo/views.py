@@ -42,18 +42,20 @@ def structure():
     if kind not in domain.TYPE_NAMES:
         kind = "expense"
     rows = db.list_operations(start, end) if not errors else []
-    groups = domain.shares(rows, kind)
-    top_expenses = domain.shares(rows, "expense")[:5]
-    return render_template(
-        "structure.html", start=start, end=end, errors=errors, kind=kind,
-        rows=rows, totals=domain.totals(rows), groups=groups,
-        top_expenses=top_expenses,
-        demo_count=sum(row["is_demo"] for row in rows),
-        chart_data={
+    categories = {key: domain.shares(rows, key) for key in domain.TYPE_NAMES}
+    chart_data = {
+        key: {
             "labels": [group["name"] for group in groups],
             "cents": [group["cents"] for group in groups],
             "colors": [COLORS[index % len(COLORS)] for index in range(len(groups))],
-        },
+        }
+        for key, groups in categories.items()
+    }
+    return render_template(
+        "structure.html", start=start, end=end, errors=errors, kind=kind,
+        rows=rows, totals=domain.totals(rows), categories=categories,
+        top_expenses=categories["expense"][:5], chart_data=chart_data,
+        demo_count=sum(row["is_demo"] for row in rows),
     ), 400 if errors else 200
 
 

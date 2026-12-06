@@ -44,30 +44,37 @@
     {% endfor %}
   </div>
   <div class="analytics-grid">
+    {% set chart_types = [('expense', 'Расходы'), ('income', 'Доходы')] %}
     <section class="panel composition" aria-label="Структура по категориям">
       <div class="panel-head">
         {{ section_title('pie', 'Структура по категориям') }}
         <nav class="segment" aria-label="Тип операций">
-          <a href="{{ url_for('pages.structure', start=start, end=end, type='expense', _anchor='composition') }}" {% if kind == 'expense' %}aria-current="true"{% endif %}>Расходы</a>
-          <a href="{{ url_for('pages.structure', start=start, end=end, type='income', _anchor='composition') }}" {% if kind == 'income' %}aria-current="true"{% endif %}>Доходы</a>
+          {% for chart_kind, label in chart_types %}
+            <a href="{{ url_for('pages.structure', start=start, end=end, type=chart_kind) }}"
+               data-chart-type="{{ chart_kind }}" aria-controls="composition-{{ chart_kind }}"
+               {% if chart_kind == kind %}aria-current="true"{% endif %}>{{ label }}</a>
+          {% endfor %}
         </nav>
       </div>
-      <div id="composition">
-      {% if groups %}
-        <div class="composition-body">
-          <div class="donut">
-            <canvas id="category-chart" data-chart="{{ chart_data|tojson|forceescape }}" role="img" aria-label="Доли категорий. Значения приведены в списке рядом."></canvas>
-            <div class="donut-label"><span>{{ 'Расходы' if kind == 'expense' else 'Доходы' }}</span><strong>{{ totals[kind]|money }}</strong></div>
+      <div id="composition" class="composition-switcher">
+        {% for chart_kind, label in chart_types %}
+          {% set groups = categories[chart_kind] %}
+          <div id="composition-{{ chart_kind }}" class="composition-view{% if groups %} composition-body{% endif %}" aria-hidden="{{ 'false' if chart_kind == kind else 'true' }}">
+            {% if groups %}
+              <div class="donut">
+                <canvas data-chart="{{ chart_data[chart_kind]|tojson|forceescape }}" role="img" aria-label="Доли категорий. Значения приведены в списке рядом."></canvas>
+                <div class="donut-label"><span>{{ label }}</span><strong>{{ totals[chart_kind]|money }}</strong></div>
+              </div>
+              <ul class="category-list">
+                {% for group in groups %}
+                  <li><span class="swatch swatch-{{ loop.index0 % 6 }}"></span><span class="category-name">{{ group.name }}<small>{{ group.cents|money }}</small></span><strong>{{ group.share|percent }}</strong></li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              {{ empty('За этот период нет расходов.' if chart_kind == 'expense' else 'За этот период нет доходов.') }}
+            {% endif %}
           </div>
-          <ul class="category-list">
-            {% for group in groups %}
-              <li><span class="swatch swatch-{{ loop.index0 % 6 }}"></span><span class="category-name">{{ group.name }}<small>{{ group.cents|money }}</small></span><strong>{{ group.share|percent }}</strong></li>
-            {% endfor %}
-          </ul>
-        </div>
-      {% else %}
-        {{ empty('За этот период нет расходов.' if kind == 'expense' else 'За этот период нет доходов.') }}
-      {% endif %}
+        {% endfor %}
       </div>
     </section>
     <section class="panel" aria-label="Топ-5 расходов">
