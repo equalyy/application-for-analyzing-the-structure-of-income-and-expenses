@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Удаление операции · Сальдо{% endblock %}
+{% block content %}
+<section class="container page narrow">
+  <a class="back-link" href="{{ url_for('pages.operations', _anchor='journal') }}">← К операциям</a>
+  <div class="page-head"><h1>Удалить операцию?</h1></div>
+  <div class="panel">
+    <p><strong>{{ operation.category }} · {{ operation.amount_cents|money }}</strong></p>
+    <p class="muted">{{ operation.date|ru_date }} · {{ operation.comment }}</p>
+    <form method="post" class="form-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button button-primary" type="submit">{{ icon('trash', 17) }} Удалить</button>
+      <a class="button button-secondary" href="{{ url_for('pages.operations', _anchor='journal') }}">Отмена</a>
+    </form>
+  </div>
+</section>
+{% endblock %}

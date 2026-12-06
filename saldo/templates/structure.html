@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "ui.html" import date_field, demo_badge, section_title, empty %}
+{% block title %}Структура доходов и расходов · Сальдо{% endblock %}
+{% block scripts %}
+  <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}
+{% block hero %}
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="hero-signal"></span> Личный финансовый учёт</p>
+      <h1>Доходы<br>и <mark>расходы</mark></h1>
+      <p class="hero-description">Следите за поступлениями, разбирайте траты<br class="desktop-break"> по категориям и сравнивайте периоды.</p>
+      <a class="button button-inverted hero-action" href="{{ url_for('pages.new_operation') }}">{{ icon('plus', 19) }} Добавить операцию</a>
+    </div>
+    <img class="mascot" src="{{ url_for('static', filename='mascot.webp') }}" width="800" height="800" alt="">
+  </div>
+</section>
+{% endblock %}
+{% block content %}
+<section class="container report" id="overview" aria-labelledby="overview-title">
+  <div class="section-head">
+    <div>
+      <div class="title-row"><h2 id="overview-title">Обзор за период</h2>{{ demo_badge(demo_count) }}</div>
+      {% if not errors %}<p class="muted section-note">Всего операций <span>·</span> {{ rows|length }}</p>{% endif %}
+    </div>
+    <form class="date-form" method="get" action="{{ url_for('pages.structure', _anchor='overview') }}">
+      <input type="hidden" name="type" value="{{ kind }}">
+      {{ date_field('start', 'С', start, errors) }}
+      {{ date_field('end', 'По', end, errors) }}
+      <button class="button button-secondary" type="submit">Применить</button>
+    </form>
+  </div>
+  {% if not errors %}
+  <div class="metrics">
+    {% for key, label, symbol in [('income','Доходы','up'),('expense','Расходы','down'),('balance','Сальдо','wallet')] %}
+    <article class="metric metric-{{ key }}">
+      <div class="metric-top"><span class="metric-icon">{{ icon(symbol, 21) }}</span><span>{{ label }}</span></div>
+      <p class="metric-amount">{{ totals[key]|money(currency=false) }}<span> ₽</span></p>
+      {% if key == 'balance' %}<p class="metric-note">Доходы − расходы</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  <div class="analytics-grid">
+    <section class="panel composition" aria-label="Структура по категориям">
+      <div class="panel-head">
+        {{ section_title('pie', 'Структура по категориям') }}
+        <nav class="segment" aria-label="Тип операций">
+          <a href="{{ url_for('pages.structure', start=start, end=end, type='expense', _anchor='composition') }}" {% if kind == 'expense' %}aria-current="true"{% endif %}>Расходы</a>
+          <a href="{{ url_for('pages.structure', start=start, end=end, type='income', _anchor='composition') }}" {% if kind == 'income' %}aria-current="true"{% endif %}>Доходы</a>
+        </nav>
+      </div>
+      <div id="composition">
+      {% if groups %}
+        <div class="composition-body">
+          <div class="donut">
+            <canvas id="category-chart" data-chart="{{ chart_data|tojson|forceescape }}" role="img" aria-label="Доли категорий. Значения приведены в списке рядом."></canvas>
+            <div class="donut-label"><span>{{ 'Расходы' if kind == 'expense' else 'Доходы' }}</span><strong>{{ totals[kind]|money }}</strong></div>
+          </div>
+          <ul class="category-list">
+            {% for group in groups %}
+              <li><span class="swatch swatch-{{ loop.index0 % 6 }}"></span><span class="category-name">{{ group.name }}<small>{{ group.cents|money }}</small></span><strong>{{ group.share|percent }}</strong></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        {{ empty('За этот период нет расходов.' if kind == 'expense' else 'За этот период нет доходов.') }}
+      {% endif %}
+      </div>
+    </section>
+    <section class="panel" aria-label="Топ-5 расходов">
+      <div class="panel-head">{{ section_title('chart', 'Топ-5 расходов') }}</div>
+      {% if top_expenses %}
+        <ol class="ranking">
+        {% for group in top_expenses %}
+          <li>
+            <div class="rank-line"><span>{{ group.name }}</span><strong>{{ group.cents|money }}</strong></div>
+            <div class="rank-bar"><canvas data-share="{{ group.share }}" aria-hidden="true"></canvas></div>
+            <span class="visually-hidden">Доля категории {{ group.share|percent }}</span>
+          </li>
+        {% endfor %}
+        </ol>
+      {% else %}
+        {{ empty('За этот период нет расходов для рейтинга.') }}
+      {% endif %}
+    </section>
+  </div>
+  <div class="report-end"><a class="text-link" href="{{ url_for('pages.dynamics', start=start, end=end) }}">Динамика и сравнение {{ icon('arrow', 17) }}</a></div>
+  {% endif %}
+</section>
+{% endblock %}

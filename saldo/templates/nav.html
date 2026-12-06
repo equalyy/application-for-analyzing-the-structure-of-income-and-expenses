@@ -1,0 +1,5 @@
+{% set views = [('pages.structure','Структура'), ('pages.dynamics','Динамика и сравнение'), ('pages.operations','Операции')] %}
+{% for endpoint, label in views %}
+  {% set active = request.endpoint == endpoint or (endpoint == 'pages.operations' and request.endpoint in ['pages.new_operation', 'pages.delete_operation', 'pages.import_preview', 'pages.import_confirm']) %}
+  <a href="{{ url_for(endpoint) }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}

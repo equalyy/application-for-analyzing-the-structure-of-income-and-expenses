@@ -1,0 +1,53 @@
+{% from "icons.html" import icon %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f1633">
+  <title>{% block title %}Сальдо{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('pages.structure') }}" aria-label="Сальдо — структура">
+        <img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="34" height="34">
+        <span>сальдо<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="desktop-nav" aria-label="Основное меню">
+        {% include "nav.html" %}
+      </nav>
+      <a class="button button-ghost header-action" href="{{ url_for('pages.operations', _anchor='import') }}">{{ icon('upload', 16) }} Импорт CSV</a>
+      <details class="mobile-nav">
+        <summary aria-label="Меню">{{ icon('menu', 24) }}</summary>
+        <nav aria-label="Основное меню">
+          {% include "nav.html" %}
+          <a href="{{ url_for('pages.operations', _anchor='import') }}">Импорт CSV</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+  <main id="main">
+    {% block hero %}{% endblock %}
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}<div class="container flash-group">{% for message in messages %}<p role="status" class="notice">{{ icon('check', 18) }} {{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <svg class="squiggle" viewBox="0 0 1152 14" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M2 8q18-12 36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t36 0t34 0"/>
+      </svg>
+      <div class="footer-inner">
+        <a class="footer-brand" href="{{ url_for('pages.structure') }}">сальдо.</a>
+        <span>Локальное учебное приложение</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

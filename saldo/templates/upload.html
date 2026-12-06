@@ -1,0 +1,13 @@
+{% from "icons.html" import icon %}
+{% macro upload_form() %}
+  <form method="post" action="{{ url_for('pages.import_preview') }}" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field" for="file"><span>Файл CSV</span><input id="file" name="file" type="file" accept=".csv,text/csv" required></label>
+    <button class="button button-primary" type="submit">{{ icon('upload', 17) }} Проверить файл</button>
+  </form>
+  <div class="example-links">
+    <a class="text-link" href="{{ url_for('pages.example', name='template.csv') }}">{{ icon('download', 16) }} Шаблон CSV</a>
+    <a href="{{ url_for('pages.example', name='valid.csv') }}">Корректный пример</a>
+    <a href="{{ url_for('pages.example', name='invalid.csv') }}">Пример с ошибками</a>
+  </div>
+{% endmacro %}

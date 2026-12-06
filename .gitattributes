@@ -1,0 +1,2 @@
+*.bat -text whitespace=cr-at-eol
+saldo/static/vendor/** linguist-vendored=true

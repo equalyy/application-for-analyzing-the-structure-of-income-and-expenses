@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "ui.html" import section_title, empty %}
+{% from "upload.html" import upload_form %}
+{% block title %}Операции и импорт · Сальдо{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head page-head-action">
+    <div><h1>Операции</h1><p class="muted">Добавляйте поступления и траты вручную или загружайте их из CSV.</p></div>
+    <a class="button button-primary" href="{{ url_for('pages.new_operation') }}">{{ icon('plus', 18) }} Добавить операцию</a>
+  </div>
+  <section class="panel report-panel" id="journal">
+    <div class="panel-head">{{ section_title('list', 'Журнал операций') }}<span class="muted">Всего: {{ operations|length }}</span></div>
+    {% if operations %}
+    <div class="table-wrap">
+      <table class="operations-table">
+        <thead><tr><th>Дата</th><th>Тип</th><th>Категория</th><th class="number">Сумма</th><th>Комментарий</th><th>Источник</th><th><span class="visually-hidden">Действия</span></th></tr></thead>
+        <tbody>
+        {% for row in operations %}
+          <tr>
+            <td class="nowrap">{{ row.date|ru_date }}</td><td><span class="type-chip type-{{ row.type }}">{{ type_names[row.type] }}</span></td>
+            <th scope="row">{{ row.category }}</th><td class="number">{{ row.amount_cents|money }}</td>
+            <td>{{ row.comment }}</td><td class="muted">{{ 'Учебные данные' if row.is_demo else row.filename if row.batch_id else 'Ручной ввод' }}</td>
+            <td><a class="icon-button" href="{{ url_for('pages.delete_operation', operation_id=row.id) }}" title="Удалить операцию" aria-label="Удалить операцию от {{ row.date|ru_date }}: {{ row.category }}">{{ icon('trash', 18) }}</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    {{ empty('Операций пока нет. Добавьте первую или импортируйте CSV.') }}
+    {% endif %}
+  </section>
+  <section class="panel report-panel" id="import">
+    <div class="panel-head">{{ section_title('upload', 'Импорт CSV') }}</div>
+    <p class="muted">Сначала проверьте все строки. Операции попадут в журнал после подтверждения.</p>
+    {{ upload_form() }}
+  </section>
+  <section class="panel report-panel">
+    <div class="panel-head">{{ section_title('file', 'История импорта') }}</div>
+    {% if batches %}
+    <div class="table-wrap">
+      <table><thead><tr><th>Файл</th><th>Время (Москва)</th><th class="number">Принято строк</th></tr></thead>
+      <tbody>{% for batch in batches %}<tr><th scope="row">{{ batch.filename }}</th><td>{{ batch.display_time }}</td><td class="number">{{ batch.row_count }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    {% else %}
+    {{ empty('Подтверждённых импортов пока нет.') }}
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

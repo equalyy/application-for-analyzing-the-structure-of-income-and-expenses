@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "ui.html" import date_field %}
+{% block title %}Новая операция · Сальдо{% endblock %}
+{% macro error_attrs(name) -%}
+  {% if name in errors %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+{%- endmacro %}
+{% macro field_error(name) -%}
+  {% if name in errors %}<small id="{{ name }}-error" class="field-error">{{ errors[name] }}</small>{% endif %}
+{%- endmacro %}
+{% block content %}
+<section class="container page narrow">
+  <a class="back-link" href="{{ url_for('pages.operations') }}">← К операциям</a>
+  <div class="page-head"><h1>Новая операция</h1><p class="muted">Все поля обязательны.</p></div>
+  <form class="panel operation-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field-row">
+      {{ date_field('date', 'Дата', fields.get('date', ''), errors) }}
+      <label class="field" for="type"><span>Тип</span>
+        <select id="type" name="type" required{{ error_attrs('type') }}>
+          <option value="">Выберите тип</option>
+          {% for key, name in type_names.items() %}<option value="{{ key }}"{% if fields.get('type') == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+        {{ field_error('type') }}
+      </label>
+    </div>
+    <div class="field-row">
+      <label class="field" for="category"><span>Категория</span>
+        <input id="category" name="category" list="categories" maxlength="80" placeholder="Например, Продукты" value="{{ fields.get('category', '') }}" required{{ error_attrs('category') }}>
+        <datalist id="categories">{% for name in categories|map(attribute='name')|unique %}<option value="{{ name }}">{% endfor %}</datalist>
+        {{ field_error('category') }}<small>Выберите существующую или введите новую.</small>
+      </label>
+      <label class="field" for="amount"><span>Сумма, ₽</span>
+        <input id="amount" name="amount" inputmode="decimal" placeholder="0,00" value="{{ fields.get('amount', '') }}" required{{ error_attrs('amount') }}>
+        {{ field_error('amount') }}
+      </label>
+    </div>
+    <label class="field" for="comment"><span>Комментарий</span>
+      <textarea id="comment" name="comment" rows="3" maxlength="500" required{{ error_attrs('comment') }}>{{ fields.get('comment', '') }}</textarea>
+      {{ field_error('comment') }}
+    </label>
+    <div class="form-actions"><button class="button button-primary" type="submit">{{ icon('check', 17) }} Сохранить</button><a class="button button-secondary" href="{{ url_for('pages.operations') }}">Отмена</a></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ошибка · Сальдо{% endblock %}
+{% block content %}
+<section class="container page narrow">
+  <div class="page-head"><h1>Не удалось выполнить действие</h1></div>
+  <p>{{ message }}</p>
+  <a class="text-link" href="{{ url_for('pages.structure') }}">Вернуться к структуре</a>
+</section>
+{% endblock %}

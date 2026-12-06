@@ -1,0 +1,18 @@
+{% from "icons.html" import icon %}
+{% macro date_field(name, label, value, errors) %}
+  <label class="field" for="{{ name }}">
+    <span>{{ label }}</span>
+    <input id="{{ name }}" name="{{ name }}" type="date" value="{{ value }}" required
+      {% if name in errors %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    {% if name in errors %}<small id="{{ name }}-error" class="field-error">{{ errors[name] }}</small>{% endif %}
+  </label>
+{% endmacro %}
+{% macro demo_badge(count) %}
+  {% if count %}<span class="demo-badge">{{ icon('layers', 14) }} Учебные данные</span>{% endif %}
+{% endmacro %}
+{% macro section_title(icon_name, title) %}
+  <h2 class="panel-title"><span class="panel-icon">{{ icon(icon_name, 18) }}</span>{{ title }}</h2>
+{% endmacro %}
+{% macro empty(text) %}
+  <div class="empty">{{ text }}</div>
+{% endmacro %}

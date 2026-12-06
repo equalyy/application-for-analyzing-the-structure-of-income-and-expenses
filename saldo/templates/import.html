@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "ui.html" import section_title %}
+{% from "upload.html" import upload_form %}
+{% block title %}Проверка импорта · Сальдо{% endblock %}
+{% block content %}
+<section class="container page">
+  <a class="back-link" href="{{ url_for('pages.operations', _anchor='import') }}">← К импорту</a>
+  <div class="page-head"><h1>Проверка импорта</h1>{% if filename %}<p class="muted">{{ filename }}</p>{% endif %}</div>
+  {% if errors %}
+  <div class="panel notice-error" role="alert">
+    <h2>Файл не импортирован</h2>
+    <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    {{ upload_form() }}
+  </div>
+  {% else %}
+  <section class="panel">
+    <div class="panel-head">{{ section_title('check', 'Файл прошёл проверку') }}<span class="muted">Готово к импорту: {{ records|length }}</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Дата</th><th>Тип</th><th>Категория</th><th class="number">Сумма</th><th>Комментарий</th></tr></thead>
+      <tbody>{% for row in records %}<tr><td class="nowrap">{{ row.date|ru_date }}</td><td>{{ type_names[row.type] }}</td><th scope="row">{{ row.category }}</th><td class="number">{{ row.amount_cents|money }}</td><td>{{ row.comment }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <form method="post" action="{{ url_for('pages.import_confirm') }}" class="form-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="token" value="{{ token }}">
+      <button class="button button-primary" type="submit">{{ icon('check', 17) }} Подтвердить импорт</button>
+      <a class="button button-secondary" href="{{ url_for('pages.operations', _anchor='import') }}">Отмена</a>
+    </form>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

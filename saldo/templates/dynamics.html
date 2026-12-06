@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "ui.html" import date_field, demo_badge, section_title, empty %}
+{% block title %}Динамика и сравнение · Сальдо{% endblock %}
+{% block scripts %}
+  <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head">
+    <div class="title-row"><h1>Динамика и сравнение</h1>{{ demo_badge(demo_count) }}</div>
+    <p class="muted">Посмотрите, как меняются доходы и расходы, и сравните два периода.</p>
+  </div>
+  <form class="panel compare-filters" method="get">
+    <fieldset><legend>Текущий период</legend><div class="field-row">
+      {{ date_field('start', 'С', start, errors) }}{{ date_field('end', 'По', end, errors) }}
+    </div></fieldset>
+    <fieldset><legend>Базовый период</legend><div class="field-row">
+      {{ date_field('base_start', 'С', base_start, errors) }}{{ date_field('base_end', 'По', base_end, errors) }}
+    </div></fieldset>
+    <button class="button button-primary" type="submit">Сравнить</button>
+  </form>
+  {% if not errors %}
+  <section class="panel report-panel">
+    <div class="panel-head">
+      {{ section_title('chart', 'Динамика по месяцам') }}
+      <span class="muted">{{ start|ru_date }} — {{ end|ru_date }}</span>
+    </div>
+    {% if has_activity %}
+      <div class="chart-key"><span><i class="swatch swatch-0"></i> Доходы</span><span><i class="swatch swatch-1"></i> Расходы</span></div>
+      <div class="monthly-chart"><canvas id="monthly-chart" data-chart="{{ monthly|tojson|forceescape }}" role="img" aria-label="Месячная динамика доходов и расходов. Значения доступны в таблице под графиком."></canvas></div>
+      <details class="month-details">
+        <summary>Показать суммы по месяцам</summary>
+        <div class="table-wrap">
+          <table><thead><tr><th>Месяц</th><th class="number">Доходы</th><th class="number">Расходы</th><th class="number">Сальдо</th></tr></thead>
+          <tbody>{% for row in monthly %}<tr><th scope="row">{{ row.label }}</th><td class="number">{{ row.income|money }}</td><td class="number">{{ row.expense|money }}</td><td class="number">{{ (row.income - row.expense)|money }}</td></tr>{% endfor %}</tbody></table>
+        </div>
+      </details>
+    {% else %}
+      {{ empty('В текущем периоде нет операций.') }}
+    {% endif %}
+  </section>
+  <section class="panel report-panel" aria-label="Сравнение периодов">
+    <div class="panel-head">
+      {{ section_title('list', 'Сравнение периодов') }}
+      <a class="button button-secondary" href="{{ url_for('pages.export_csv', start=start, end=end, base_start=base_start, base_end=base_end) }}">{{ icon('download', 17) }} Экспорт CSV</a>
+    </div>
+    <div class="table-wrap">
+      <table class="comparison-table">
+        <thead><tr><th scope="col">Категория</th><th class="number" scope="col">Текущий</th><th class="number" scope="col">Базовый</th><th class="number" scope="col">Изменение, ₽</th><th class="number" scope="col">Изменение, %</th></tr></thead>
+        <tbody>
+        {% for row in comparison %}
+          <tr{% if row.group == 'Итого' %} class="subtotal"{% endif %}>
+            <th scope="row">{{ row.name }}{% if row.group != 'Итого' %}<small>{{ row.group }}</small>{% endif %}</th>
+            <td class="number">{{ row.current|money }}</td><td class="number">{{ row.base|money }}</td>
+            <td class="number">{{ row.delta|money(signed=true) }}</td><td class="number">{{ row.relative|percent(signed=true) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
