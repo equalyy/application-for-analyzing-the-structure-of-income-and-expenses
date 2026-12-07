@@ -14,7 +14,8 @@ for %%F in ("requirements.txt" "run.py" "saldo\__init__.py" "saldo\schema.sql" "
 )
 
 set "SALDO_VENV=.venv\Scripts\python.exe"
-set "SALDO_INSTALLED_PYTHON=%LOCALAPPDATA%\Programs\Python\Python313\python.exe"
+set "SALDO_USER_PYTHONS=%LOCALAPPDATA%\Programs\Python"
+set "SALDO_INSTALLED_PYTHON=%SALDO_USER_PYTHONS%\Python313\python.exe"
 
 call :check "%SALDO_VENV%"
 if not errorlevel 1 goto dependencies
@@ -25,7 +26,13 @@ for %%V in (3.13 3.12 3.14 3) do (
         goto dependencies
     )
 )
-for %%P in (python.exe python3.exe "%SALDO_INSTALLED_PYTHON%") do (
+for %%P in (
+    python.exe
+    python3.exe
+    "%SALDO_INSTALLED_PYTHON%"
+    "%SALDO_USER_PYTHONS%\Python312\python.exe"
+    "%SALDO_USER_PYTHONS%\Python314\python.exe"
+) do (
     call :check %%P
     if not errorlevel 1 (
         %%P -m venv .venv || goto failed
@@ -55,7 +62,11 @@ exit /b %errorlevel%
 
 :install_python
 rem Installer URLs and checksums from microsoft/winget-pkgs, Python.Python.3.13 version 3.13.17.
-echo Installing Python 3.13.17 for the current Windows user...
+set "SALDO_POWERSHELL=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if not exist "%SALDO_POWERSHELL%" (
+    echo Windows PowerShell is required to download Python.
+    exit /b 1
+)
 set "SALDO_ARCH=%PROCESSOR_ARCHITECTURE%"
 if defined PROCESSOR_ARCHITEW6432 set "SALDO_ARCH=%PROCESSOR_ARCHITEW6432%"
 set "SALDO_SUFFIX="
@@ -69,13 +80,20 @@ if /i "%SALDO_ARCH%"=="ARM64" (
     set "SALDO_SHA=3089A1977C32B26F5078E5A7D0285B7A861B8C96250C5DAC3B6AF59FBE9E9A75"
 )
 set "SALDO_INSTALLER=%TEMP%\saldo-python-%RANDOM%-%RANDOM%.exe"
-curl.exe --fail --silent --show-error --location --proto "=https" --proto-redir "=https" --max-time 180 --output "%SALDO_INSTALLER%" "https://www.python.org/ftp/python/3.13.17/python-3.13.17%SALDO_SUFFIX%.exe"
+set "SALDO_PYTHON_URL=https://www.python.org/ftp/python/3.13.17/python-3.13.17%SALDO_SUFFIX%.exe"
+echo Downloading the official Python 3.13.17 installer...
+"%SALDO_POWERSHELL%" -NoProfile -NonInteractive -Command ^
+    "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';" ^
+    "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
+    "Invoke-WebRequest -UseBasicParsing -Uri $env:SALDO_PYTHON_URL -OutFile $env:SALDO_INSTALLER -TimeoutSec 180;" ^
+    "$actualHash = (Get-FileHash -LiteralPath $env:SALDO_INSTALLER -Algorithm SHA256).Hash;" ^
+    "if ($actualHash -ne $env:SALDO_SHA) { throw 'Python installer: SHA256 mismatch' }"
 if errorlevel 1 goto installer_failed
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference = 'Stop'; if ((Get-FileHash -LiteralPath $env:SALDO_INSTALLER -Algorithm SHA256).Hash -ne $env:SALDO_SHA) { Write-Error 'Python installer: SHA256 mismatch' }"
-if errorlevel 1 goto installer_failed
+echo Installing Python for the current Windows user...
 start "" /wait "%SALDO_INSTALLER%" /quiet InstallAllUsers=0 Include_pip=1 Include_launcher=0 Include_test=0 PrependPath=0 TargetDir="%LOCALAPPDATA%\Programs\Python\Python313"
 set "SALDO_INSTALL_RESULT=%errorlevel%"
 del /q "%SALDO_INSTALLER%" >nul 2>nul
+if not "%SALDO_INSTALL_RESULT%"=="0" echo Python installer exited with code %SALDO_INSTALL_RESULT%.
 exit /b %SALDO_INSTALL_RESULT%
 
 :installer_failed
