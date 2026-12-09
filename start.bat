@@ -51,7 +51,7 @@ if errorlevel 1 goto failed
 if errorlevel 1 "%SALDO_VENV%" -m ensurepip || goto failed
 "%SALDO_VENV%" -m pip --disable-pip-version-check install --requirement requirements.txt || goto failed
 "%SALDO_VENV%" -m pip --disable-pip-version-check check || goto failed
-"%SALDO_VENV%" run.py --open
+"%SALDO_VENV%" run.py --open --port 0
 if errorlevel 1 goto failed
 popd
 exit /b 0
